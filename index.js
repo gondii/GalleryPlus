@@ -636,6 +636,23 @@
     i.src = src;
   }
 
+  function wireVideoLoop(video) {
+    if (!(video instanceof HTMLVideoElement) || video.dataset.gpLoop === '1') return;
+    if (!video.closest('.draggable.galleryImageDraggable')) return; // gallery videos only
+    video.dataset.gpLoop = '1';
+    video.loop = true;
+    // Fallback for browsers/streams that don't honor the loop attribute reliably.
+    video.addEventListener('ended', () => {
+      try { video.currentTime = 0; video.play().catch(() => {}); } catch {}
+    });
+  }
+
+  function scanForVideos(node) {
+    if (!(node instanceof HTMLElement)) return;
+    if (node.tagName === 'VIDEO') wireVideoLoop(node);
+    node.querySelectorAll?.('video').forEach(wireVideoLoop);
+  }
+
   function applyGalleryTitle() {
     const t = document.querySelector('#gallery .dragTitle span');
     if (t && t.textContent && !/Image GalleryPlus/.test(t.textContent)) {
@@ -654,10 +671,12 @@
           if (!(n instanceof HTMLElement)) continue;
           if (n.matches?.('.draggable.galleryImageDraggable')) wireViewer(n);
           n.querySelectorAll?.('.draggable.galleryImageDraggable')?.forEach(wireViewer);
+          scanForVideos(n);
         }
       }
     });
     viewerObserver.observe(document.body, { childList: true, subtree: true });
+    scanForVideos(document.body); // catch a video already open on load
   }
 
   initObservers();
