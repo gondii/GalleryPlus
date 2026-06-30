@@ -609,10 +609,21 @@
     preload(list[(prevIdx - 1 + list.length) % list.length]);
   }
 
+  function isVideoSrc(u) {
+    return /\.(mp4|m4v|webm|ogv|ogg|mov|mkv|avi)(?:[?#]|$)/i.test(u || '');
+  }
+
+  function thumbIsVideo(t) {
+    // ST sets each thumbnail's title to its source filename, so a video's title ends in a video ext.
+    const title = t.getAttribute?.('title') || t.closest?.('[title]')?.getAttribute('title') || '';
+    return isVideoSrc(title);
+  }
+
   function currentGalleryList() {
     const thumbs = document.querySelectorAll('#dragGallery img.nGY2GThumbnailImg, #dragGallery .nGY2GThumbnailImage.nGY2TnImg');
     const out = [];
     thumbs.forEach(t => {
+      if (thumbIsVideo(t)) return; // skip videos — they can't autoplay in the slideshow
       if (t instanceof HTMLImageElement && t.src) out.push(t.src);
       else if (t instanceof HTMLElement) {
         const bg = t.style.backgroundImage || '';
